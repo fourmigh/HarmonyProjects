@@ -61,6 +61,8 @@ struct Index {
   @State private searchResult: boolean = false;
   @State private keyword: string = '';
   @State private revision: number = 0;
+  /** 已选栏目路径（随控制器回调同步，避免直接读取控制器导致刷新滞后）。 */
+  @State private navSelectedPaths: string[] = [];
   @State private overlayAlpha: number = 0.82;
   @State private accent: string = DEFAULT_ACCENT;
   @State private selectedTab: string = '';
@@ -107,11 +109,15 @@ struct Index {
     };
 
     const callbacks: BrowserCallbacks = {
-      onNavChanged: (items: NavItem[]) => {
+      onNavChanged: (items: NavItem[], selected: string[]) => {
         this.navItems = items;
+        this.navSelectedPaths = selected;
         const tabs: NavItem[] = this.bottomTabs();
         if (tabs.length > 0 && this.selectedTab.length === 0) {
           this.selectedTab = tabs[0].path;
+        }
+        if (tabs.length > 0) {
+          this.showSearch = false;
         }
         if (tabs.length === 0 && this.keyword.length === 0) {
           this.showSearch = true;
@@ -141,6 +147,7 @@ struct Index {
     this.controller = new BrowserController(context, this.webController, callbacks);
     this.controller.registerPlayer();
     this.navItems = this.controller.orderedNavItems();
+    this.navSelectedPaths = this.controller.navSelected.slice();
     this.history = this.controller.history;
     this.overlayAlpha = this.controller.overlayAlpha;
     this.selectedTab = this.bottomTabs().length > 0 ? (this.bottomTabs()[0]?.path ?? '') : '';
@@ -174,6 +181,7 @@ struct Index {
     this.controller?.handleNav(json);
     if (this.controller) {
       this.navItems = this.controller.orderedNavItems();
+      this.navSelectedPaths = this.controller.navSelected.slice();
       const tabs: NavItem[] = this.bottomTabs();
       if (tabs.length > 0 && this.selectedTab.length === 0) {
         this.selectedTab = tabs[0].path;
@@ -210,10 +218,18 @@ struct Index {
   }
 
   private bottomTabs(): NavItem[] {
-    if (!this.controller) {
-      return [];
+    const result: NavItem[] = [];
+    const limit: number = this.maxTabs();
+    for (let i = 0; i < this.navItems.length; i++) {
+      const item: NavItem = this.navItems[i];
+      if (this.navSelectedPaths.indexOf(item.path) >= 0) {
+        result.push(item);
+        if (result.length >= limit) {
+          break;
+        }
+      }
     }
-    return this.controller.bottomNavItems(this.maxTabs());
+    return result;
   }
 
   private maxTabs(): number {
@@ -787,6 +803,7 @@ struct Index {
                   onSelected: (key: string) => this.chooseTab(key)
                 })
               }
+              .id('bottom-nav')
               .width('100%')
               .padding({ bottom: this.bottomInset })
               .backgroundColor(`rgba(22,22,28,${this.overlayAlpha})`)

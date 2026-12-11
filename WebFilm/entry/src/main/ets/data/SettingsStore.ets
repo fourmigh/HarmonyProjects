@@ -65,11 +65,11 @@ export class SettingsStore {
   }
 
   getNavOrder(): string[] {
-    return this.split(this.store.getSync(SettingsStore.KEY_NAV_ORDER, '') as string);
+    return this.readArray(SettingsStore.KEY_NAV_ORDER);
   }
 
   getNavSelected(): string[] {
-    return this.split(this.store.getSync(SettingsStore.KEY_NAV_SELECTED, '') as string);
+    return this.readArray(SettingsStore.KEY_NAV_SELECTED);
   }
 
   getNavSelectionTouched(): boolean {
@@ -81,8 +81,8 @@ export class SettingsStore {
   }
 
   saveNavConfig(order: string[], selected: string[]): void {
-    this.put(SettingsStore.KEY_NAV_ORDER, order.join('\n'));
-    this.put(SettingsStore.KEY_NAV_SELECTED, selected.join('\n'));
+    this.put(SettingsStore.KEY_NAV_ORDER, JSON.stringify(order));
+    this.put(SettingsStore.KEY_NAV_SELECTED, JSON.stringify(selected));
   }
 
   saveNav(baseUrl: string, json: string): void {
@@ -96,6 +96,23 @@ export class SettingsStore {
     this.put(SettingsStore.KEY_NAV_ORDER, '');
     this.put(SettingsStore.KEY_NAV_SELECTED, '');
     this.put(SettingsStore.KEY_NAV_TOUCHED, false);
+  }
+
+  private readArray(key: string): string[] {
+    const raw: string = this.store.getSync(key, '') as string;
+    if (raw.length === 0) {
+      return [];
+    }
+    // 新格式：JSON 数组；旧格式（以换行分隔）已因个别设备写入异常不可靠，直接丢弃
+    if (raw.startsWith('[')) {
+      try {
+        const list: string[] = JSON.parse(raw) as string[];
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
+      }
+    }
+    return [];
   }
 
   private split(value: string): string[] {

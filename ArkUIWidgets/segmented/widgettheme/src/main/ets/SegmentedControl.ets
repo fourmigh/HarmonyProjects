@@ -7,7 +7,7 @@ import { SegmentedOption } from '@caojun/widgets-segmented-common';
  */
 @Component
 export struct SegmentedControl {
-  options: SegmentedOption[] = [];
+  @Prop options: SegmentedOption[] = [];
   @Prop selected: string = '';
   onSelected: (key: string) => void = () => {
   };

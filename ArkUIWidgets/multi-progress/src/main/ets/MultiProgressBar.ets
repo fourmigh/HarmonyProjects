@@ -12,7 +12,7 @@ export interface ProgressLayer {
  */
 @Component
 export struct MultiProgressBar {
-  layers: ProgressLayer[] = [];
+  @Prop layers: ProgressLayer[] = [];
   @Prop trackColor: string = '#2A2A33';
   barHeight: number = 3;
   radius: number = 2;

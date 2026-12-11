@@ -37,7 +37,7 @@ const SERIES_PREFIX: string = 's:';
 
 /** 页面回调：控制器不直接持有 UI，状态变化通过回调推送。 */
 export interface BrowserCallbacks {
-  onNavChanged: (items: NavItem[]) => void;
+  onNavChanged: (items: NavItem[], selected: string[]) => void;
   onHistoryChanged: (entries: HistoryEntry[]) => void;
   onLinesChanged: (lines: VideoLine[]) => void;
   onMetaChanged: (meta: PageMeta) => void;
@@ -236,7 +236,7 @@ export class BrowserController {
     this.navSelected = [];
     this.navReady = false;
     this.settings.setNavSelectionTouched(false);
-    this.callbacks.onNavChanged(this.navItems);
+    this.callbacks.onNavChanged(this.orderedNavItems(), this.navSelected);
     this.loadTab('/index.html');
   }
 
@@ -303,7 +303,7 @@ export class BrowserController {
     this.settings.saveNav(this.settings.getBaseUrl(), JSON.stringify(cacheItems));
     this.navItems = items;
     this.normalizeNavConfig();
-    this.callbacks.onNavChanged(this.orderedNavItems());
+    this.callbacks.onNavChanged(this.orderedNavItems(), this.navSelected);
   }
 
   /** 网页里的 window.AndroidBridge.onLines */
@@ -946,7 +946,7 @@ export class BrowserController {
     }
     this.settings.setNavSelectionTouched(true);
     this.settings.saveNavConfig(this.navOrder, this.navSelected);
-    this.callbacks.onNavChanged(this.orderedNavItems());
+    this.callbacks.onNavChanged(this.orderedNavItems(), this.navSelected);
   }
 
   applyNavOrder(paths: string[]): void {
@@ -956,7 +956,7 @@ export class BrowserController {
     this.navOrder = paths;
     this.settings.setNavSelectionTouched(true);
     this.settings.saveNavConfig(this.navOrder, this.navSelected);
-    this.callbacks.onNavChanged(this.orderedNavItems());
+    this.callbacks.onNavChanged(this.orderedNavItems(), this.navSelected);
   }
 
   navSelectionTouched(): boolean {

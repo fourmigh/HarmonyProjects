@@ -20,7 +20,7 @@ export class BottomNavDefaults {
  */
 @Component
 export struct BottomNavBar {
-  items: BottomNavItem[] = [];
+  @Prop items: BottomNavItem[] = [];
   @Prop selected: string = '';
   onSelected: (key: string) => void = () => {
   };

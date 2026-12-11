@@ -23,7 +23,7 @@ import { MineCallbacks, MineHost } from './MineHost';
 export struct MineScreen {
   private controller: BrowserController = MineHost.controller as BrowserController;
   @Prop entries: HistoryEntry[] = [];
-  @Prop navItems: NavItem[] = [];
+  @Prop @Watch('onNavItemsChanged') navItems: NavItem[] = [];
   @Prop revision: number = 0;
   @Prop overlayAlpha: number = 0.82;
   @Prop maxTabs: number = 5;
@@ -32,6 +32,10 @@ export struct MineScreen {
   @State private tab: string = 'history';
   @State private baseUrlInput: string = '';
   @State private navTouched: boolean = false;
+  /** 栏目本地顺序，供拖动排序即时更新；父组件更新时通过 @Watch 同步。 */
+  @State private navList: NavItem[] = [];
+  /** 本地勾选快照：确保数量与复选框即时刷新。 */
+  @State private selectedPaths: string[] = [];
   @State private accent: string = '#FF7A45';
   @State private adBlockOn: boolean = true;
   private prefs: PlayerPreferences | null = null;
@@ -54,6 +58,35 @@ export struct MineScreen {
     this.accent = this.prefs.getAccentColor();
     this.navTouched = this.controller.navSelectionTouched();
     this.adBlockOn = this.controller.isAdBlockEnabled();
+    this.navList = this.navItems.slice();
+    this.selectedPaths = this.controller.navSelected.slice();
+  }
+
+  private onNavItemsChanged(): void {
+    this.navList = this.navItems.slice();
+    this.selectedPaths = this.controller.navSelected.slice();
+  }
+
+  /** 拖动过程中只改本地顺序，避免父组件刷新打断拖拽。 */
+  private reorderNavLocal(from: number, to: number): void {
+    if (from === to || from < 0 || to < 0 || from >= this.navList.length) {
+      return;
+    }
+    const list: NavItem[] = this.navList.slice();
+    const moved: NavItem[] = list.splice(from, 1);
+    if (moved.length === 0) {
+      return;
+    }
+    const target: number = to > list.length ? list.length : to;
+    list.splice(target, 0, moved[0]);
+    this.navList = list;
+  }
+
+  /** 手指松开后再写回控制器并持久化。 */
+  private persistNavOrder(): void {
+    this.navTouched = true;
+    this.controller.applyNavOrder(this.navList.map((item: NavItem) => item.path));
+    this.navList = this.controller.orderedNavItems();
   }
 
   private toast(message: string): void {
@@ -155,7 +188,7 @@ export struct MineScreen {
     Column() {
       Row() {
         Text('底部栏目').fontSize(14).fontColor(this.onBackground).layoutWeight(1)
-        Text(`已选 ${this.controller.navSelected.length} / 最多 ${this.maxTabs}`)
+        Text(`已选 ${this.selectedPaths.length} / 最多 ${this.maxTabs}`)
           .fontSize(11)
           .fontColor(this.onSurfaceVariant)
       }
@@ -163,7 +196,7 @@ export struct MineScreen {
       .padding({ left: 4, right: 4, top: 12, bottom: 6 })
 
       Text(this.controller.navSelectionTouched()
-        ? '勾选控制显示，↑↓ 调整顺序；点击栏目名直接打开。'
+        ? '勾选控制显示；按住栏目行（或右侧手柄）不放，再上下拖动排序；点击栏目名直接打开。'
         : '默认不勾选；一个都不选时主界面显示搜索页。')
         .fontSize(11)
         .fontColor(this.onSurfaceVariant)
@@ -171,62 +204,70 @@ export struct MineScreen {
         .padding({ left: 4, right: 4, bottom: 6 })
 
       List({ space: 6 }) {
-        ForEach(this.navItems, (item: NavItem, index: number) => {
+        ForEach(this.navList, (item: NavItem, index: number) => {
           ListItem() {
             Row() {
-              Text(item.label)
-                .fontSize(14)
-                .fontColor(this.onBackground)
-                .layoutWeight(1)
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .onClick(() => this.callbacks.onOpenPath(item.path))
-
-              Text('↑')
-                .fontSize(14)
-                .fontColor(index > 0 ? this.onSurfaceVariant : '#444444')
-                .padding(6)
+              // 自绘复选框：避免 Toggle 重建时触发 onChange，导致误取消其它栏目
+              Text('✓')
+                .fontSize(13)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(this.selectedPaths.indexOf(item.path) >= 0 ? '#FFFFFF' : Color.Transparent)
+                .textAlign(TextAlign.Center)
+                .width(22)
+                .height(22)
+                .borderRadius(11)
+                .borderWidth(1.5)
+                .borderColor(this.selectedPaths.indexOf(item.path) >= 0 ? this.themeAccent : this.onSurfaceVariant)
+                .backgroundColor(this.selectedPaths.indexOf(item.path) >= 0 ? this.themeAccent : Color.Transparent)
+                .margin({ right: 10 })
                 .onClick(() => {
-                  if (index <= 0) {
-                    return;
-                  }
-                  const order: string[] = this.controller.orderedNavItems().map((n: NavItem) => n.path);
-                  const value: string = order[index];
-                  order[index] = order[index - 1];
-                  order[index - 1] = value;
-                  this.controller.applyNavOrder(order);
-                  this.navItems = this.controller.orderedNavItems();
-                })
-              Text('↓')
-                .fontSize(14)
-                .fontColor(index < this.navItems.length - 1 ? this.onSurfaceVariant : '#444444')
-                .padding(6)
-                .onClick(() => {
-                  if (index >= this.navItems.length - 1) {
-                    return;
-                  }
-                  const order: string[] = this.controller.orderedNavItems().map((n: NavItem) => n.path);
-                  const value: string = order[index];
-                  order[index] = order[index + 1];
-                  order[index + 1] = value;
-                  this.controller.applyNavOrder(order);
-                  this.navItems = this.controller.orderedNavItems();
-                })
-
-              Toggle({ type: ToggleType.Checkbox, isOn: this.controller.navSelected.indexOf(item.path) >= 0 })
-                .selectedColor(this.themeAccent)
-                .onChange((isOn: boolean) => {
-                  this.controller.toggleNav(item.path, isOn, this.maxTabs);
-                  this.navItems = this.controller.orderedNavItems();
+                  const checked: boolean = this.selectedPaths.indexOf(item.path) < 0;
+                  this.controller.toggleNav(item.path, checked, this.maxTabs);
+                  this.selectedPaths = this.controller.navSelected.slice();
+                  this.navList = this.controller.orderedNavItems();
                   this.navTouched = true;
                 })
+
+              Column() {
+                Text(item.label)
+                  .fontSize(14)
+                  .fontColor(this.onBackground)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .width('100%')
+                Text(item.path)
+                  .fontSize(10)
+                  .fontColor(this.onSurfaceVariant)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .width('100%')
+                  .margin({ top: 2 })
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+              .onClick(() => this.callbacks.onOpenPath(item.path))
+
+              // 拖动手柄：长按列表项即可拖动排序
+              Column({ space: 3 }) {
+                Row().width(16).height(2).borderRadius(1).backgroundColor(this.onSurfaceVariant)
+                Row().width(16).height(2).borderRadius(1).backgroundColor(this.onSurfaceVariant)
+                Row().width(16).height(2).borderRadius(1).backgroundColor(this.onSurfaceVariant)
+              }
+              .padding({ left: 10, right: 4, top: 12, bottom: 12 })
             }
             .width('100%')
-            .padding({ left: 12, right: 8, top: 8, bottom: 8 })
+            .padding({ left: 8, right: 8, top: 6, bottom: 6 })
             .backgroundColor(this.surface)
             .borderRadius(10)
           }
-        }, (item: NavItem) => `${item.path}-${this.revision}`)
+        }, (item: NavItem) => item.path)
+          .onMove((from: number, to: number) => {
+            this.reorderNavLocal(from, to);
+          }, {
+            onDrop: (index: number) => {
+              this.persistNavOrder();
+            }
+          })
       }
       .layoutWeight(1)
       .width('100%')
