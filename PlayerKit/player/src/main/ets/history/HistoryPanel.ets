@@ -1,5 +1,6 @@
 
 import { MultiProgressBar, ProgressLayer } from '@caojun/widgets-multi-progress';
+import { blend } from '@caojun/widgets-theme';
 import { EpisodeProgress, HistoryEntry } from './HistoryEntry';
 import { DownloadState } from '../PlayerDownloads';
 
@@ -71,7 +72,7 @@ function timeAgo(timestamp: number): string {
  */
 @Component
 export struct HistoryPanel {
-  entries: HistoryEntry[] = [];
+  @Prop entries: HistoryEntry[] = [];
   /** 宿主在下载状态变化时递增，用于刷新。 */
   @Prop revision: number = 0;
   expandedKey: string = '';
@@ -212,7 +213,7 @@ export struct HistoryPanel {
     const url: string = progress ? progress.videoUrl : entry.videoUrl;
     const download: number = this.lookup.progress(url);
     return [
-      { fraction: download, color: '#3A3A44' },
+      { fraction: download, color: blend(this.accent, 0.45, this.surfaceVariant) },
       { fraction: watch, color: this.accent }
     ];
   }

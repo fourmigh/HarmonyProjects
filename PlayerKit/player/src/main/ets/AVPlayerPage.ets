@@ -56,7 +56,9 @@ export struct AVPlayerPage {
   referer: string = '';
   @Prop topInset: number = 0;
   @Prop bottomInset: number = 0;
-  onClose: () => void = () => {
+  onClose: (historyKey: string, episodeKey: string, episodeName: string) => void = () => {
+  };
+  onEpisodeChanged: (historyKey: string, episodeKey: string, episodeName: string) => void = () => {
   };
 
   @State index: number = 0;
@@ -87,6 +89,7 @@ export struct AVPlayerPage {
   private gestureSeeking: boolean = false;
   private volume: number = 1.0;
   private screenWidth: number = 360;
+  private screenHeight: number = 800;
   private windowBrightness: number = 0.5;
   private mainWindow: window.Window | null = null;
   @State private hintText: string = '';
@@ -116,9 +119,12 @@ export struct AVPlayerPage {
     this.createPlayer();
     this.scheduleHide();
     try {
-      this.screenWidth = px2vp(display.getDefaultDisplaySync().width);
+      const size = display.getDefaultDisplaySync();
+      this.screenWidth = px2vp(size.width);
+      this.screenHeight = px2vp(size.height);
     } catch (e) {
       this.screenWidth = 360;
+      this.screenHeight = 800;
     }
     this.loadWindowBrightness();
   }
@@ -158,6 +164,10 @@ export struct AVPlayerPage {
           this.duration = player.duration;
           this.applyScaleType();
           const episode: PlayerEpisode | null = this.currentEpisode();
+          if (episode) {
+            // 初始化/切集完成后同步一次当前集，确保历史标记与实际播放一致
+            PlayerProgressBus.episodeChanged(episode.historyKey, episode.episodeKey, episode.episodeName);
+          }
           if (episode && episode.positionMs > 3000) {
             player.seek(episode.positionMs, media.SeekMode.SEEK_CLOSEST);
           }
@@ -219,20 +229,23 @@ export struct AVPlayerPage {
     }
     const context: common.Context = getContext(this) as common.Context;
     const task = PlayerDownloads.get(context).taskOf(episode.url);
-    const completed: boolean = (task !== null && task.state === DownloadState.COMPLETED) ||
-      PlayerVideoCache.isComplete(context, episode.url);
-    if (completed) {
-      const playlist: string = PlayerVideoCache.localPlaylist(context, episode.url);
-      if (playlist.length > 0) {
-        try {
-          const base: string = await LocalMediaServer.get(context).baseUrl();
-          return `${base}/${PlayerVideoCache.keyOf(episode.url)}/index.m3u8`;
-        } catch (e) {
-          // 本地服务启动失败时回退在线播放
-        }
+    let playlistName: string = '';
+    if (task !== null) {
+      if (task.state === DownloadState.FAILED || task.state === DownloadState.PAUSED) {
+        return episode.url;
       }
+      playlistName = task.state === DownloadState.COMPLETED ? 'index.m3u8' : 'full.m3u8';
+    } else if (PlayerVideoCache.isComplete(context, episode.url)) {
+      playlistName = 'index.m3u8';
+    } else {
+      return episode.url;
     }
-    return episode.url;
+    try {
+      const base: string = await LocalMediaServer.get(context).baseUrl();
+      return `${base}/${PlayerVideoCache.keyOf(episode.url)}/${playlistName}`;
+    } catch (e) {
+      return episode.url;
+    }
   }
 
   private headers(): Record<string, string> {
@@ -258,6 +271,7 @@ export struct AVPlayerPage {
     this.duration = 0;
     const episode: PlayerEpisode = this.episodes[index];
     PlayerProgressBus.episodeChanged(episode.historyKey, episode.episodeKey, episode.episodeName);
+    this.onEpisodeChanged(episode.historyKey, episode.episodeKey, episode.episodeName);
     this.createPlayer();    if (keepControls) {
       this.showControls = true;
       this.scheduleHide();
@@ -446,8 +460,13 @@ export struct AVPlayerPage {
     } catch (e) {
       // 忽略
     }
+    const episode: PlayerEpisode | null = this.currentEpisode();
     this.release();
-    this.onClose();
+    if (episode) {
+      this.onClose(episode.historyKey, episode.episodeKey, episode.episodeName);
+    } else {
+      this.onClose('', '', '');
+    }
   }
 
   build() {
@@ -473,6 +492,7 @@ export struct AVPlayerPage {
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
+        .translate({ y: -90 })
       }
 
       if (this.message.length > 0) {

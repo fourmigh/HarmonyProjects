@@ -1,10 +1,12 @@
 import { common } from '@kit.AbilityKit';
 import { promptAction } from '@kit.ArkUI';
 import {
+  DownloadState,
   HistoryEntry,
   HistoryPanel,
   PlayerPreferences,
-  PlayerType
+  PlayerType,
+  PlayerVideoCache
 } from '@caojun/player';
 import { SegmentedControl } from '@caojun/widgets-segmented-widgettheme';
 import { SegmentedOption } from '@caojun/widgets-segmented-common';
@@ -20,8 +22,8 @@ import { MineCallbacks, MineHost } from './MineHost';
 @Component
 export struct MineScreen {
   private controller: BrowserController = MineHost.controller as BrowserController;
-  entries: HistoryEntry[] = [];
-  navItems: NavItem[] = [];
+  @Prop entries: HistoryEntry[] = [];
+  @Prop navItems: NavItem[] = [];
   @Prop revision: number = 0;
   @Prop overlayAlpha: number = 0.82;
   @Prop maxTabs: number = 5;
@@ -58,6 +60,14 @@ export struct MineScreen {
     promptAction.showToast({ message: message, duration: 2000 });
   }
 
+  private isDownloaded(url: string): boolean {
+    if (url.length === 0) {
+      return false;
+    }
+    const context: common.Context = getContext(this) as common.Context;
+    return PlayerVideoCache.isComplete(context, url);
+  }
+
   build() {
     Column() {
       Row() {
@@ -84,10 +94,19 @@ export struct MineScreen {
             entries: this.entries,
             revision: this.revision,
             lookup: {
-              progress: (url: string) => this.controller.downloads.progressOf(url),
+              progress: (url: string) => {
+                const task = this.controller.downloads.taskOf(url);
+                if (task) {
+                  return this.controller.downloads.progressOf(url);
+                }
+                return this.isDownloaded(url) ? 1 : 0;
+              },
               state: (url: string) => {
                 const task = this.controller.downloads.taskOf(url);
-                return task ? task.state : '';
+                if (task) {
+                  return task.state;
+                }
+                return this.isDownloaded(url) ? DownloadState.COMPLETED : '';
               },
               error: (url: string) => {
                 const task = this.controller.downloads.taskOf(url);

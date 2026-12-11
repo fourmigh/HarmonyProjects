@@ -67,6 +67,7 @@ struct Index {
   @State private progress: number = 0;
   @State private topInset: number = 28;
   @State private bottomInset: number = 0;
+  @State private screenHeight: number = 800;
 
   @State private showTopSearch: boolean = false;
   @State private searchDialogKeyword: string = '';
@@ -89,6 +90,11 @@ struct Index {
     applyTheme(accentColor);
     PlayerOverlaySettings.update(new SettingsStore(context).getOverlayAlpha());
     this.updateInsets(context);
+    try {
+      this.screenHeight = px2vp(display.getDefaultDisplaySync().height);
+    } catch (e) {
+      this.screenHeight = 800;
+    }
 
     this.bridge.onNav = (json: string) => this.handleNav(json);
     this.bridge.onLines = (json: string) => this.handleLines(json);
@@ -195,6 +201,7 @@ struct Index {
     this.playerIndex = index < 0 ? 0 : index;
     this.playerTitle = title;
     this.showPlayer = true;
+    this.controller?.setNativePlayerActive(true);
     if (this.controller) {
       const current: PlayerEpisode = episodes[this.playerIndex];
       this.controller.ensureDownload(current.url, title, current.episodeName);
@@ -401,6 +408,7 @@ struct Index {
   private handleBack(): boolean {
     if (this.showPlayer) {
       this.showPlayer = false;
+      this.controller?.setNativePlayerActive(false);
       this.controller?.refreshHistory();
       return true;
     }
@@ -830,10 +838,17 @@ struct Index {
           referer: this.controller ? this.controller.settings.getBaseUrl() : '',
           topInset: this.topInset,
           bottomInset: this.bottomInset,
-          onClose: () => {
+          onClose: (historyKey: string, episodeKey: string, episodeName: string) => {
             this.showPlayer = false;
+            this.controller?.setNativePlayerActive(false);
+            if (historyKey.length > 0) {
+              this.controller?.notePlayerEpisode(historyKey, episodeKey, episodeName);
+            }
             this.controller?.refreshHistory();
             this.controller?.autoDownloadOnWifi(true);
+          },
+          onEpisodeChanged: (historyKey: string, episodeKey: string, episodeName: string) => {
+            this.controller?.notePlayerEpisode(historyKey, episodeKey, episodeName);
           }
         })
           .width('100%')

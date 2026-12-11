@@ -118,8 +118,11 @@ export class LocalMediaServer {
       }
       const filePath: string = `${PlayerVideoCache.root(this.context)}/${segments[0]}/${segments[1]}`;
       if (!fileIo.accessSync(filePath)) {
-        await connection.close();
-        return;
+        const ready: boolean = await this.waitForFile(filePath, 30000);
+        if (!ready) {
+          await connection.close();
+          return;
+        }
       }
       const range: RangeInfo | null = this.parseRange(lines);
       await this.sendFile(connection, filePath, segments[1], range);
@@ -130,6 +133,19 @@ export class LocalMediaServer {
         // ignore
       }
     }
+  }
+
+  private async waitForFile(path: string, timeoutMs: number): Promise<boolean> {
+    const start: number = Date.now();
+    while (!fileIo.accessSync(path)) {
+      if (Date.now() - start > timeoutMs) {
+        return false;
+      }
+      await new Promise<void>((resolve: () => void) => {
+        setTimeout(() => resolve(), 300);
+      });
+    }
+    return true;
   }
 
   private parseRange(lines: string[]): RangeInfo | null {

@@ -100,7 +100,13 @@ export class PlayerDownloads {
 
   progressOf(url: string): number {
     const task: DownloadTask | undefined = this.tasks[url];
-    if (!task || task.totalSegments <= 0) {
+    if (!task) {
+      return PlayerVideoCache.isComplete(this.context, url) ? 1 : 0;
+    }
+    if (task.state === DownloadState.COMPLETED) {
+      return 1;
+    }
+    if (task.totalSegments <= 0) {
       return 0;
     }
     return task.doneSegments / task.totalSegments;
@@ -108,7 +114,8 @@ export class PlayerDownloads {
 
   isCompleted(url: string): boolean {
     const task: DownloadTask | undefined = this.tasks[url];
-    return !!task && task.state === DownloadState.COMPLETED;
+    return (!!task && task.state === DownloadState.COMPLETED) ||
+      PlayerVideoCache.isComplete(this.context, url);
   }
 
   list(): DownloadTask[] {
@@ -126,6 +133,21 @@ export class PlayerDownloads {
       return;
     }
     if (this.tasks[url]) {
+      return;
+    }
+    if (PlayerVideoCache.isComplete(this.context, url)) {
+      // 上次已经下载完成，重启后直接恢复为已完成状态
+      this.tasks[url] = {
+        url: url,
+        title: title,
+        episode: episode,
+        dir: PlayerVideoCache.episodeDir(this.context, url),
+        state: DownloadState.COMPLETED,
+        doneSegments: 1,
+        totalSegments: 1,
+        error: ''
+      };
+      this.notify();
       return;
     }
     const task: DownloadTask = {
@@ -201,15 +223,13 @@ export class PlayerDownloads {
   remove(url: string): void {
     this.paused[url] = true;
     this.queue = this.queue.filter((item: string) => item !== url);
-    const task: DownloadTask | undefined = this.tasks[url];
-    if (task) {
-      try {
-        if (fileIo.accessSync(task.dir)) {
-          fileIo.rmdirSync(task.dir);
-        }
-      } catch (e) {
-        // 忽略删除失败
+    const dir: string = PlayerVideoCache.episodeDir(this.context, url);
+    try {
+      if (fileIo.accessSync(dir)) {
+        fileIo.rmdirSync(dir);
       }
+    } catch (e) {
+      // 忽略删除失败
     }
     const remaining: Record<string, DownloadTask> = {};
     const keys: string[] = Object.keys(this.tasks);
@@ -285,6 +305,7 @@ export class PlayerDownloads {
         this.notify();
         return;
       }
+      this.writeFullPlaylist(task, plan);
       this.writePlaylist(task, plan, false);
       for (let i = 0; i < plan.segments.length; i++) {
         if (this.paused[task.url]) {
@@ -436,6 +457,18 @@ export class PlayerDownloads {
       lines.push('#EXT-X-ENDLIST');
     }
     this.writeText(`${task.dir}/index.m3u8`, lines.join('\n'));
+  }
+
+  /** 完整播放列表：列出所有分片，播放器请求未下载的分片时由本地服务等待。 */
+  private writeFullPlaylist(task: DownloadTask, plan: PlaylistPlan): void {
+    const lines: string[] = plan.header.slice();
+    for (let i = 0; i < plan.segments.length; i++) {
+      const segment: SegmentPlan = plan.segments[i];
+      lines.push(segment.info);
+      lines.push(segment.local);
+    }
+    lines.push('#EXT-X-ENDLIST');
+    this.writeText(`${task.dir}/full.m3u8`, lines.join('\n'));
   }
 
   private writeBytes(path: string, data: ArrayBuffer): void {

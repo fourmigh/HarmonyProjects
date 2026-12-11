@@ -71,6 +71,18 @@ export class BrowserController {
   isPlayingPage: boolean = false;
   private pendingSeekMs: number = 0;
   private pendingClearHistory: boolean = false;
+  private nativePlayerActive: boolean = false;
+
+  setNativePlayerActive(active: boolean): void {
+    this.nativePlayerActive = active;
+  }
+
+  /** 播放器切集/关闭时，把当前集写回历史并刷新列表。 */
+  notePlayerEpisode(historyKey: string, episodeKey: string, episodeName: string): void {
+    this.historyStore.setCurrentEpisode(historyKey, episodeKey, episodeName);
+    this.history = this.historyStore.load();
+    this.callbacks.onHistoryChanged(this.history);
+  }
   private lastRecordedUrl: string = '';
 
   constructor(context: common.UIAbilityContext, controller: webview.WebviewController, callbacks: BrowserCallbacks) {
@@ -318,6 +330,10 @@ export class BrowserController {
 
   /** 网页里的 window.AndroidBridge.onProgress */
   handleProgress(positionMs: number, durationMs: number, episode: string): void {
+    if (this.nativePlayerActive) {
+      // 内置播放器打开期间，忽略网页播放器回传的进度，避免把当前集改回旧值
+      return;
+    }
     if (this.currentUrl.indexOf('/p/') < 0) {
       return;
     }
@@ -394,6 +410,7 @@ export class BrowserController {
     }
     this.historyStore.updatePage(latest.key, progress.url, episodeKey, progress.episodeName);
     this.history = this.historyStore.load();
+    this.callbacks.onHistoryChanged(this.history);
     this.autoDownloadOnWifi(true);
     if (progress.videoUrl.length > 0) {
       this.historyStore.setLastPlayer(latest.key, PlayerType.AVPLAYER);
@@ -418,6 +435,7 @@ export class BrowserController {
     const index: number = episodes.findIndex((item: PlayerEpisode) => item.episodeKey === entry.episodeKey);
     this.historyStore.setLastPlayer(entry.key, PlayerType.AVPLAYER);
     this.history = this.historyStore.load();
+    this.callbacks.onHistoryChanged(this.history);
     this.downloads.enqueue(entry.videoUrl, entry.title, entry.episodeName, this.settings.getBaseUrl());
     this.callbacks.onOpenPlayer(episodes, index < 0 ? 0 : index, entry.title);
   }
