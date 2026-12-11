@@ -1,0 +1,10 @@
+{
+  "module": {
+    "name": "widgets_segmented_common",
+    "type": "har",
+    "deviceTypes": [
+      "phone",
+      "tablet"
+    ]
+  }
+}

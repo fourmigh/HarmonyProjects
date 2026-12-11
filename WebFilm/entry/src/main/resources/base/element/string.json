@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "影视浏览器"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "影视浏览器主入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "影视浏览器"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "module": {
+    "name": "widgets_theme",
+    "type": "har",
+    "deviceTypes": [
+      "phone",
+      "tablet"
+    ]
+  }
+}

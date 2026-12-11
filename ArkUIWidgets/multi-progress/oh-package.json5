@@ -1,0 +1,9 @@
+{
+  "name": "@caojun/widgets-multi-progress",
+  "version": "1.0.0",
+  "description": "任意层数叠加的进度条",
+  "main": "Index.ets",
+  "author": "caojun",
+  "license": "Apache-2.0",
+  "dependencies": {}
+}

@@ -1,0 +1,25 @@
+{
+  "modelVersion": "5.0.0",
+  "modules": [
+    {
+      "name": "widgets_theme",
+      "srcPath": "./theme"
+    },
+    {
+      "name": "widgets_segmented_common",
+      "srcPath": "./segmented/common"
+    },
+    {
+      "name": "widgets_segmented_widgettheme",
+      "srcPath": "./segmented/widgettheme"
+    },
+    {
+      "name": "widgets_bottom_nav",
+      "srcPath": "./bottom-nav"
+    },
+    {
+      "name": "widgets_multi_progress",
+      "srcPath": "./multi-progress"
+    }
+  ]
+}

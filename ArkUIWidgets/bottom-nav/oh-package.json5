@@ -1,0 +1,11 @@
+{
+  "name": "@caojun/widgets-bottom-nav",
+  "version": "1.0.0",
+  "description": "图标 + 文字的底部导航，背景可半透明",
+  "main": "Index.ets",
+  "author": "caojun",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@caojun/widgets-theme": "file:../theme"
+  }
+}

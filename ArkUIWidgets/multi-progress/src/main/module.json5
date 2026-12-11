@@ -1,0 +1,10 @@
+{
+  "module": {
+    "name": "widgets_multi_progress",
+    "type": "har",
+    "deviceTypes": [
+      "phone",
+      "tablet"
+    ]
+  }
+}

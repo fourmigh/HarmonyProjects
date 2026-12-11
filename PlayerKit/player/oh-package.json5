@@ -1,0 +1,13 @@
+{
+  "name": "@caojun/player",
+  "version": "1.0.0",
+  "description": "AVPlayer 播放器、观看历史、离线缓存与下载",
+  "main": "Index.ets",
+  "author": "caojun",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@caojun/widgets-theme": "file:../../ArkUIWidgets/theme",
+    "@caojun/widgets-segmented-widgettheme": "file:../../ArkUIWidgets/segmented/widgettheme",
+    "@caojun/widgets-multi-progress": "file:../../ArkUIWidgets/multi-progress"
+  }
+}

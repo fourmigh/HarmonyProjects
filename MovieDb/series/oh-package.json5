@@ -1,0 +1,9 @@
+{
+  "name": "@caojun/series",
+  "version": "1.0.0",
+  "description": "TMDb 系列电影识别 + 本地缓存",
+  "main": "Index.ets",
+  "author": "caojun",
+  "license": "Apache-2.0",
+  "dependencies": {}
+}

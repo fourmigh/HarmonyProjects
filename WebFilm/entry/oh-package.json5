@@ -1,0 +1,18 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "影视浏览器主模块",
+  "main": "",
+  "author": "caojun",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@caojun/player": "file:../../PlayerKit/player",
+    "@caojun/series": "file:../../MovieDb/series",
+    "@caojun/traffic": "file:../traffic",
+    "@caojun/widgets-theme": "file:../../ArkUIWidgets/theme",
+    "@caojun/widgets-segmented-common": "file:../../ArkUIWidgets/segmented/common",
+    "@caojun/widgets-segmented-widgettheme": "file:../../ArkUIWidgets/segmented/widgettheme",
+    "@caojun/widgets-bottom-nav": "file:../../ArkUIWidgets/bottom-nav",
+    "@caojun/widgets-multi-progress": "file:../../ArkUIWidgets/multi-progress"
+  }
+}

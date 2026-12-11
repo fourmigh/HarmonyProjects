@@ -1,0 +1,9 @@
+{
+  "name": "@caojun/widgets-segmented-common",
+  "version": "1.0.0",
+  "description": "分段选择器共用的选项模型",
+  "main": "Index.ets",
+  "author": "caojun",
+  "license": "Apache-2.0",
+  "dependencies": {}
+}

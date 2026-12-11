@@ -1,0 +1,10 @@
+{
+  "module": {
+    "name": "widgets_bottom_nav",
+    "type": "har",
+    "deviceTypes": [
+      "phone",
+      "tablet"
+    ]
+  }
+}

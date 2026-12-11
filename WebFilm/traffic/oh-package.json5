@@ -1,0 +1,11 @@
+{
+  "name": "@caojun/traffic",
+  "version": "1.0.0",
+  "description": "本应用流量统计与月历 UI",
+  "main": "Index.ets",
+  "author": "caojun",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@caojun/widgets-theme": "file:../../ArkUIWidgets/theme"
+  }
+}

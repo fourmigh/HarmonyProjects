@@ -1,0 +1,9 @@
+{
+  "name": "@caojun/widgets-theme",
+  "version": "1.0.0",
+  "description": "工作区级 ArkUI 控件配色",
+  "main": "Index.ets",
+  "author": "caojun",
+  "license": "Apache-2.0",
+  "dependencies": {}
+}

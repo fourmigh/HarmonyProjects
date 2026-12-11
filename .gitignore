@@ -1,0 +1,26 @@
+# hvigor / ohpm
+**/.hvigor/
+**/oh_modules/
+**/build/
+**/.preview/
+**/.cxx/
+**/local.properties
+**/signing.properties
+**/*.p7b
+**/*.p12
+**/*.cer
+**/*.key
+
+# 本地密钥（由 TMDB_API_KEY 环境变量生成）
+**/entry/src/main/ets/config/TmdbKey.ets
+
+# DevEco Studio
+**/.idea/
+**/.deveco/
+**/.clangd
+**/.clang-format
+**/.clang-tidy
+
+# OS
+Thumbs.db
+.DS_Store
