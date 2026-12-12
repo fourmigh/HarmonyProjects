@@ -6,6 +6,7 @@
 **/.cxx/
 **/local.properties
 **/signing.properties
+**/.sign/
 **/*.p7b
 **/*.p12
 **/*.cer
